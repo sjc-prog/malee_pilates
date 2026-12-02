@@ -398,6 +398,14 @@
 @media(prefers-reduced-motion:reduce){.orn .swing{animation:none}}
 
 /* OFFERS */
+.fri-strip{background:#fffaf7;padding:clamp(36px,5vw,64px) 0;border-bottom:1px solid rgba(201,164,92,.25)}
+.fri-strip .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,2fr);gap:clamp(20px,4vw,52px);align-items:center}
+.fri-copy h2{font-size:clamp(34px,4.6vw,56px);line-height:1.05;margin:6px 0 10px}.fri-copy h2 em{color:#8b4a5d}
+.fri-copy p{color:var(--soft);margin:0 0 18px;max-width:26em}
+.fri-gal{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.fri-gal li{margin:0;border-radius:18px;overflow:hidden;box-shadow:0 18px 40px -26px rgba(44,71,57,.55);aspect-ratio:4/5}
+.fri-gal img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:860px){.fri-strip .wrap{grid-template-columns:1fr}.fri-gal{gap:10px}.fri-gal li{border-radius:12px}}
 .xmas-sec{background:linear-gradient(180deg,#f6f9f2 0%,#fffaf7 100%);position:relative}
 .offers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:stretch}
 .offer{position:relative;display:flex;flex-direction:column;gap:12px;padding:34px 28px 30px;border-radius:28px;background:#fffdf8;border:1px solid #e6e3d3;box-shadow:0 24px 50px -34px rgba(47,74,58,.45);overflow:hidden}
@@ -550,6 +558,17 @@ footer.site{background:#141f18;border-top:3px solid var(--gold)}
     </div>
   </div>
   <div class="hero-edge" aria-hidden="true"></div>
+</section>
+
+<section class="fri-strip" aria-labelledby="fri-h">
+  <div class="wrap">
+    <div class="fri-copy rv"><p class="eyebrow">Every Friday in December</p><h2 id="fri-h">Friday is <em>฿650</em></h2><p>Any class, any Friday: 4, 11, 18 and 25 December. Regular drop-in is ฿900.</p><a class="btn" href="https://wba.exsportia.com/90305524/class/schedule/select-session" data-cta="Friday strip: book">Book a Friday class</a></div>
+    <ul class="fri-gal">
+      <li class="rv"><img src="/img/dec/friday-reformer.webp" width="720" height="900" loading="lazy" alt="Friday at Màlee: drop-in classes 650 baht, 4, 11, 18 and 25 December"></li>
+      <li class="rv"><img src="/img/dec/friday-beach.webp" width="720" height="900" loading="lazy" alt="Make Friday your treat: 650 baht drop-in"></li>
+      <li class="rv"><img src="/img/dec/four-fridays.webp" width="720" height="900" loading="lazy" alt="Four Fridays, 650 baht each"></li>
+    </ul>
+  </div>
 </section>
 
 <section class="s xmas-sec" id="launch" aria-labelledby="launch-h">
