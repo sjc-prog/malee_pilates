@@ -486,10 +486,86 @@ async function completeClaim(env, { email, claim, existing = false }) {
   return { remaining: Number(inventory.remaining), ref: claim.ref_code || undefined };
 }
 
+
+// ---- Live timetable for the landing page calendar -------------------------------------------------------------
+// GET /api/timetable?from=YYYY-MM-DD&days=7 reads the studio's real sessions for those days from the Exsportia booking
+// system (the same public list the booking site uses), so the calendar on the home page follows the VMS and never
+// needs editing by hand. One call per day, built here, kept at the edge for 5 minutes. Session times are stored
+// by Exsportia as the venue's wall clock, so they are read as-is (Koh Samui time).
+const TIMETABLE_API = "https://us-central1-exsportia-prod.cloudfunctions.net/production";
+const TIMETABLE_VENUE = "90305524";
+const TIMETABLE_TTL = 300;
+
+function timetableLabel(name) {
+  const n = String(name || "").trim();
+  if (/^celes/i.test(n)) return "Celes beachfront Mat Pilates";
+  if (/^jump ?board$/i.test(n)) return "Jumpboard";
+  return n;
+}
+
+export function mapTimetableDay(sessions) {
+  if (!Array.isArray(sessions)) return [];
+  return sessions
+    .filter(s => s && !s.private && Number.isFinite(s.timestamp) && s.className)
+    .map(s => {
+      const d = new Date(s.timestamp);
+      const time = String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+      const teacher = Array.isArray(s.instructors) ? s.instructors.map(i => i && i.name).filter(Boolean).join(" & ") : "";
+      return [time, timetableLabel(s.className), teacher, Number(s.price) || 0, Number(s.duration) || 60, String(s.classId || "")];
+    })
+    .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+}
+
+async function timetableDay(isoDate) {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const key = new Request(`https://maleepilates.com/api/timetable-day/${isoDate}`);
+  if (cache) {
+    const hit = await cache.match(key);
+    if (hit) return { rows: await hit.json() };
+  }
+  const ts = Date.parse(isoDate + "T00:00:00Z");
+  // The booking system can be slow to wake up, so each day gets three tries.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(`${TIMETABLE_API}/classesSlots/sessionsByDateList?venueId=${TIMETABLE_VENUE}&date=${ts}`, { signal: AbortSignal.timeout(12000) });
+      if (!res.ok) continue;
+      const rows = mapTimetableDay(await res.json());
+      // Only a day that was really read is kept; a day that failed is never cached as "no classes".
+      if (cache) await cache.put(key, new Response(JSON.stringify(rows), { headers: { "Cache-Control": `public, max-age=${TIMETABLE_TTL}` } }));
+      return { rows };
+    } catch { /* try again */ }
+  }
+  return { failed: true, rows: [] };
+}
+
+// GET /api/timetable?from=YYYY-MM-DD&days=7  ->  { days: { "YYYY-MM-DD": [[time, class, teacher, price, minutes, classId], ...] }, partial }
+async function timetableResponse(request) {
+  const url = new URL(request.url);
+  const from = url.searchParams.get("from") || "";
+  const count = Math.min(14, Math.max(1, Number(url.searchParams.get("days") || 7) || 7));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !Number.isFinite(Date.parse(from + "T00:00:00Z"))) return json({ error: "Use ?from=YYYY-MM-DD&days=7." }, 400);
+  const nowKS = new Date(Date.now() + 7 * 3600e3);
+  const todayMs = Date.UTC(nowKS.getUTCFullYear(), nowKS.getUTCMonth(), nowKS.getUTCDate());
+  const startMs = Date.parse(from + "T00:00:00Z");
+  if (startMs < todayMs - 8 * 864e5 || startMs > todayMs + 200 * 864e5) return json({ error: "That date is outside the timetable." }, 400);
+  const dates = Array.from({ length: count }, (_, i) => new Date(startMs + i * 864e5).toISOString().slice(0, 10));
+  const results = await Promise.all(dates.map(timetableDay));
+  const failed = results.filter(r => r.failed).length;
+  if (failed === dates.length) return json({ error: "The live timetable is not available right now." }, 502);
+  const days = {};
+  dates.forEach((d, i) => { if (!results[i].failed) days[d] = results[i].rows; });
+  return new Response(JSON.stringify({ days, partial: failed > 0 }), {
+    status: 200,
+    headers: { "Content-Type": "application/json; charset=UTF-8", "Cache-Control": "public, max-age=60" },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const password = env.PREVIEW_PASSWORD;
+
+    if (url.pathname === "/api/timetable" && request.method === "GET") return timetableResponse(request);
 
     if (url.pathname === "/client-review/submit") {
       if (request.method !== "POST") return json({ error: "Not found." }, 404);
