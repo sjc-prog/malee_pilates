@@ -50,6 +50,9 @@
     .btn svg{width:18px;height:18px}
 
     /* announcement + header */
+    .closed-bar{background:var(--ink);color:var(--paper);text-align:center;padding:11px 20px;font:500 15px/1.4 var(--sans)}
+    .closed-bar b{font-weight:700;color:var(--butter)}
+    @media(max-width:560px){.closed-bar{font-size:14px;padding:10px 16px}}
     header.top{position:sticky;top:0;z-index:30;background:rgba(255,250,247,.92);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid rgba(69,64,58,.08)}
     .top .wrap{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
     .brand img{width:148px;height:auto}
@@ -509,6 +512,11 @@ footer.site{background:#141f18;border-top:3px solid var(--gold)}
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
+<div class="closed-bar" id="closed-bar" role="status">We are closed <b>Thursday 31 December to Sunday 3 January</b>. Back on Monday 4 January.</div>
+<script>
+  /* Hides itself once the closure is over (Monday 4 January 2027, 00:00 Bangkok = 3 January 17:00 UTC). */
+  if(Date.now()>=Date.UTC(2027,0,3,17,0,0)){var cb=document.getElementById('closed-bar');if(cb)cb.remove()}
+</script>
 
 
 <header class="top">
